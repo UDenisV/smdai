@@ -1,0 +1,97 @@
+{% if message %}<div class="alert success">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+{% set max_failed = request.app.state.ctx.settings.max_failed_logins %}
+
+<div class="card flush">
+  <h2>Активные учётные записи <span class="badge">{{ active|length }}</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Пользователь</th><th>Роль</th><th>Состояние</th><th>Последний вход</th><th></th></tr></thead>
+    <tbody>
+    {% for u in active %}
+      <tr>
+        <td><div class="user-cell">{{ identicon(u.username, "sm") }}<div><a class="user-link" href="/admin/users/{{ u.id }}"><strong>{{ u.username }}</strong></a>{% if u.full_name %}<div class="small muted">{{ u.full_name }}</div>{% endif %}</div></div></td>
+        <td>
+          {% if u.id == user.id %}{{ u.role.title }}
+          {% else %}
+          <select name="role" hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "role"}' hx-target="#users-table" style="width:auto">
+            {% for r in roles %}<option value="{{ r.name }}" {{ "selected" if r.id == u.role_id }}>{{ r.title }}</option>{% endfor %}
+          </select>
+          {% endif %}
+        </td>
+        <td>
+          {% if u.failed_logins >= max_failed %}<span class="badge danger">заблокирована</span>
+          {% else %}<span class="badge success">активна</span>{% endif %}
+        </td>
+        <td class="nowrap small">{{ u.last_login_at|dt }}</td>
+        <td class="actions">
+          {% if u.id != user.id %}
+            {% if u.failed_logins >= max_failed %}
+            <button class="btn secondary sm" hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "activate"}' hx-target="#users-table">Разблокировать</button>
+            {% endif %}
+            <button class="btn secondary sm" hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "deactivate"}' hx-target="#users-table"
+                    hx-confirm="Деактивировать учётную запись {{ u.username }}? Вход будет закрыт, запись перейдёт в раздел «Деактивированные».">Деактивировать</button>
+          {% endif %}
+          <button class="btn secondary sm" hx-on:click="document.getElementById('pw-{{ u.id }}').hidden = false; this.hidden = true">Сменить пароль</button>
+          <form id="pw-{{ u.id }}" hidden hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "password"}' hx-target="#users-table"
+                style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end">
+            <input type="password" name="password" placeholder="Новый пароль" minlength="10" required style="width:170px" autocomplete="new-password">
+            <button class="btn sm" type="submit">Сохранить</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card flush">
+  <h2>Деактивированные <span class="badge">{{ inactive|length }}</span></h2>
+  <p class="small muted" style="padding:0 20px">Вход закрыт. Учётную запись можно вернуть в работу или удалить.</p>
+  {% if inactive %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Пользователь</th><th>Роль</th><th>Записей в реестре</th><th>Последний вход</th><th></th></tr></thead>
+    <tbody>
+    {% for u in inactive %}
+      <tr>
+        <td><div class="user-cell">{{ identicon(u.username, "sm") }}<div><a class="user-link" href="/admin/users/{{ u.id }}"><strong>{{ u.username }}</strong></a>{% if u.full_name %}<div class="small muted">{{ u.full_name }}</div>{% endif %}</div></div></td>
+        <td>{{ u.role.title }}</td>
+        <td>{{ history.get(u.id, 0) or "—" }}</td>
+        <td class="nowrap small">{{ u.last_login_at|dt }}</td>
+        <td class="actions">
+          <button class="btn secondary sm" hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "activate"}' hx-target="#users-table">Активировать</button>
+          <button class="btn secondary sm danger-text" hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "delete"}' hx-target="#users-table"
+                  hx-confirm="Удалить учётную запись {{ u.username }}? Восстановить её будет нельзя, запись перейдёт в раздел «Удалённые».">Удалить</button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Деактивированных учётных записей нет</div>{% endif %}
+</div>
+
+<div class="card flush">
+  <h2>Удалённые <span class="badge">{{ deleted|length }}</span></h2>
+  <p class="small muted" style="padding:0 20px">Вход закрыт навсегда, восстановление невозможно. Запись, с которой связаны записи реестра,
+    хранится здесь, чтобы реестр по-прежнему показывал, кто выдал объект. Запись без истории можно стереть окончательно.</p>
+  {% if deleted %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Пользователь</th><th>Роль</th><th>Записей в реестре</th><th>Удалена</th><th></th></tr></thead>
+    <tbody>
+    {% for u in deleted %}
+      <tr style="opacity:.75">
+        <td><div class="user-cell">{{ identicon(u.username, "sm") }}<div><a class="user-link" href="/admin/users/{{ u.id }}"><strong>{{ u.username }}</strong></a>{% if u.full_name %}<div class="small muted">{{ u.full_name }}</div>{% endif %}</div></div></td>
+        <td>{{ u.role.title }}</td>
+        <td>{{ history.get(u.id, 0) or "—" }}</td>
+        <td class="nowrap small">{{ u.deleted_at|dt }}</td>
+        <td class="actions">
+          {% if not history.get(u.id) %}
+          <button class="btn secondary sm danger-text" hx-post="/admin/users/{{ u.id }}" hx-vals='{"action": "purge"}' hx-target="#users-table"
+                  hx-confirm="Стереть учётную запись {{ u.username }} окончательно?">Удалить окончательно</button>
+          {% else %}<span class="small muted">хранится для реестра</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Удалённых учётных записей нет</div>{% endif %}
+</div>

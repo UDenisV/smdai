@@ -1,0 +1,8 @@
+{% if page.rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Дата</th><th>Объект</th><th>Получатель</th><th>Источник / сессия</th><th>Метод</th><th>Оператор</th></tr></thead>
+  <tbody>
+  {% include "partials/history_objects_rows.html" %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty">За выбранный период маркировок нет</div>{% endif %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Маркировка{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Маркировка объекта</h1>
+    <p>Встраивание уникальной скрытой сигнатуры перед передачей данных получателю.</p>
+  </div>
+  <a class="small" href="/help#marking">Как это работает?</a>
+</div>
+
+<div class="grid grid-2">
+  <div>
+    <form id="mark-form" class="card" hx-post="/mark" hx-encoding="multipart/form-data" hx-target="#mark-result">
+      <h2>1. Объект</h2>
+      <label class="dropzone">
+        <input type="file" name="file" accept=".csv,.json,.sql" required
+               hx-post="/mark/analyze" hx-trigger="change" hx-target="#analysis" hx-indicator="#analyze-spin">
+        <div class="dz-title">Перетащите файл сюда или нажмите для выбора</div>
+        <div class="muted small">Форматы .csv, .json, .sql — не более 50 МБ</div>
+        <div class="dz-file"></div>
+      </label>
+      <div id="analyze-spin" class="htmx-indicator muted small" style="margin-top:8px"><span class="spinner"></span> Анализ файла…</div>
+      <div id="analysis" style="margin-top:12px"></div>
+
+      <h2 style="margin-top:20px">2. Получатель</h2>
+      <div class="field">
+        <label class="req" for="recipient">Лицо или подразделение</label>
+        <input type="text" id="recipient" name="recipient" maxlength="256" placeholder="Например: Петров П.П., отдел аналитики" required>
+      </div>
+      <div class="field">
+        <label for="recipient_details">Дополнительные сведения</label>
+        <input type="text" id="recipient_details" name="recipient_details" maxlength="4000" placeholder="Основание передачи, номер заявки, контакты">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="source_db">Источник (имя БД)</label>
+          <input type="text" id="source_db" name="source_db" maxlength="256" placeholder="crm_prod">
+          <div class="help">Защищаемый сегмент для атрибуции</div>
+        </div>
+        <div class="field">
+          <label for="export_session">Идентификатор сессии выгрузки</label>
+          <input type="text" id="export_session" name="export_session" maxlength="64" placeholder="Сформируется автоматически">
+        </div>
+      </div>
+
+      <h2 style="margin-top:8px">3. Метод встраивания</h2>
+      <div class="methods">
+        <label class="method">
+          <input type="radio" name="method" value="" checked>
+          <div><div class="m-title">Автоматически</div><div class="m-desc">Система выберет метод по типу данных</div></div>
+        </label>
+        <label class="method">
+          <input type="radio" name="method" value="zero_width">
+          <div><div class="m-title">{{ methods["zero_width"] }}</div><div class="m-desc">Не меняет вид данных; переживает копирование и сохранение в UTF-8</div></div>
+        </label>
+        <label class="method">
+          <input type="radio" name="method" value="structure">
+          <div><div class="m-title">{{ methods["structure"] }}</div><div class="m-desc">Значения данных не меняются вовсе</div></div>
+        </label>
+        <label class="method">
+          <input type="radio" name="method" value="homoglyph">
+          <div><div class="m-title">{{ methods["homoglyph"] }}</div><div class="m-desc">Визуально идентичные буквы латиницы и кириллицы</div></div>
+        </label>
+      </div>
+
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn" type="submit">Маркировать</button>
+        <span class="htmx-indicator muted small"><span class="spinner"></span> Встраивание сигнатуры…</span>
+      </div>
+    </form>
+  </div>
+  <div id="mark-result">
+    <div class="card muted">
+      <h2>Результат</h2>
+      <p>После маркировки здесь появятся сведения о выданной сигнатуре и ссылка на маркированный файл.</p>
+      <p class="small">Каждая маркировка регистрируется в реестре сигнатур и журнале передачи данных (AuditLog).</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

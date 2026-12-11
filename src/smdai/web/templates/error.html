@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ status_code }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>{% if status_code == 403 %}Доступ запрещён{% elif status_code == 404 %}Не найдено{% else %}Ошибка {{ status_code }}{% endif %}</h1>
+  <p class="muted">{{ message }}</p>
+  {% if status_code == 403 %}
+  <p class="small muted">Попытка доступа зафиксирована в журнале AuditLog, администратор уведомлён.</p>
+  {% endif %}
+  <a class="btn secondary" href="/">На главную</a>
+</div>
+{% endblock %}

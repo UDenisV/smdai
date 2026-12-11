@@ -1,0 +1,15 @@
+{% from "partials/macros.html" import more_row %}
+{% for j in jobs.rows %}
+<tr>
+  <td class="nowrap">{{ j.created_at|dt }}<div class="small muted">{{ j.created_by.username }}</div></td>
+  <td>{{ j.data_source.name }}: <span class="mono">{{ j.table_ref }}</span><div class="small muted">{{ j.format|format_title }}, {{ j.method|method_title }}</div></td>
+  <td>{{ j.recipient }}</td>
+  <td class="nowrap">{{ j.processed_rows|thousands }} / {{ j.total_rows|thousands }}</td>
+  <td><span class="badge {{ j.status|job_badge }}">{{ j.status|job_status }}</span>{% if j.resumed_count %}<div class="small muted">возобновлялась: {{ j.resumed_count }}</div>{% endif %}</td>
+  <td class="actions">
+    <button class="btn secondary sm" hx-get="/export/jobs/{{ j.id }}" hx-target="#export-result">Подробнее</button>
+    {% if j.status == "completed" and "download" in perms %}<a class="btn sm" href="/api/objects/{{ j.data_object_id }}/download">Скачать</a>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% if jobs.more_url %}{{ more_row(jobs.more_url, 6) }}{% endif %}

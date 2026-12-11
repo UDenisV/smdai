@@ -1,0 +1,10 @@
+<div class="card flush">
+  {% if rows.rows %}
+  <div class="table-wrap"><table class="registry">
+    <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% include "partials/registry_rows.html" %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">{{ "Ничего не найдено" if q else "Таблица пуста" }}</div>{% endif %}
+</div>

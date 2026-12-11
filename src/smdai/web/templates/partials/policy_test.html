@@ -1,0 +1,14 @@
+{% if results %}
+<div class="table-wrap" style="border:1px solid var(--border);border-radius:8px"><table>
+  <thead><tr><th>Значение</th><th>Правила</th><th>Решение</th></tr></thead>
+  <tbody>
+  {% for r in results %}
+    <tr>
+      <td class="mono small">{{ r.value }}</td>
+      <td class="small">{% for rule in r.rules %}{{ rule.title }}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td>
+      <td>{% if r.carrier %}<span class="badge primary">{{ r.reason }}</span>{% else %}<span class="badge">{{ r.reason }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted small">Введите значения для проверки.</p>{% endif %}

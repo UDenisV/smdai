@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Верификация{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Верификация фрагмента</h1>
+    <p>Сигнатурный анализ данных, обнаруженных во внешнем источнике, и атрибуция источника утечки.</p>
+  </div>
+  <a class="small" href="/help#verify">Как проводить верификацию?</a>
+</div>
+
+<div class="grid grid-2 verify-grid">
+  <form class="card" hx-post="/verify" hx-encoding="multipart/form-data" hx-target="#verify-result">
+    <h2>Подозрительные данные</h2>
+    <label class="dropzone">
+      <input type="file" name="file">
+      <div class="dz-title">Файл с найденными данными</div>
+      <div class="muted small">Любой текстовый формат, до 50 МБ</div>
+      <div class="dz-file"></div>
+    </label>
+    <div class="muted small" style="text-align:center;margin:10px 0">или</div>
+    <div class="field">
+      <label for="text">Фрагмент текста</label>
+      <textarea id="text" name="text" placeholder="Вставьте строки, скопированные с форума, из мессенджера или публичного хранилища"></textarea>
+      <div class="help">Копируйте текст целиком, без редактирования: невидимые маркеры сохраняются при копировании.</div>
+    </div>
+    <div class="field">
+      <label for="source_url">Где обнаружен</label>
+      <input type="url" id="source_url" name="source_url" maxlength="1024" placeholder="https://…">
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="submit">Проверить</button>
+      <span class="htmx-indicator muted small"><span class="spinner"></span> Сигнатурный анализ…</span>
+    </div>
+  </form>
+  <div id="verify-result"></div>
+</div>
+{% endblock %}

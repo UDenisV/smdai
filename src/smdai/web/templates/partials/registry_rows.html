@@ -1,0 +1,18 @@
+{% from "partials/macros.html" import more_row %}
+{% for r in rows.rows %}
+<tr>
+  {% for c in columns %}{% set v = r[c] %}
+  <td>
+    {%- if hidden(table.name, c) %}<span class="muted">•••••• скрыто</span>
+    {%- elif v is none %}<span class="muted">—</span>
+    {%- elif v is sameas true %}да{% elif v is sameas false %}нет
+    {%- elif v is datetime %}{{ v|dt }}
+    {%- elif v is uuid %}<span class="cell mono" title="{{ v }}">{{ (v|string)[:8] }}…</span>
+    {%- elif v is mapping or (v is iterable and v is not string) %}{% set s = v|tojson %}<span class="cell mono" title="{{ s }}">{{ s }}</span>
+    {%- else %}{% set s = v|string %}<span class="cell{{ ' mono' if s|length >= 32 and ' ' not in s }}" title="{{ s }}">{{ s }}</span>
+    {%- endif -%}
+  </td>
+  {% endfor %}
+</tr>
+{% endfor %}
+{% if rows.more_url %}{{ more_row(rows.more_url, columns|length) }}{% endif %}

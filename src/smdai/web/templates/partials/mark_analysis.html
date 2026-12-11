@@ -1,0 +1,35 @@
+{% if existing %}
+<div class="alert warning">
+  <strong>Объект уже маркирован</strong>
+  Найдена сигнатура, выданная {{ existing[0].created_at|dt }} получателю «{{ existing[0].recipient }}».
+  Повторная маркировка потребует подтверждения.
+</div>
+{% endif %}
+{% if content_types %}
+<div class="alert info">
+  <strong>Обнаруженные типы контента</strong>
+  {% for (title, action), n in content_types.items() %}
+    <span class="badge {{ 'primary' if action == 'protect' else '' }}" style="margin:2px 4px 2px 0">{{ title }}: {{ n|thousands }}</span>
+  {% endfor %}
+  <div class="small" style="margin-top:4px">По политике маркировки (версия {{ policy_version }}): синие — маркируются обязательно, серые — не изменяются.</div>
+</div>
+{% endif %}
+<div class="table-wrap" style="border:1px solid var(--border);border-radius:8px">
+<table>
+  <thead><tr><th>Метод</th><th>Носителей</th><th></th></tr></thead>
+  <tbody>
+  {% for m, n in capacity.items() %}
+    {% set ok = n > 0 if m == "zero_width" else n >= min_carriers %}
+    {% set no_encoding = m == "zero_width" and single_byte %}
+    <tr>
+      <td>{{ m|method_title }}{% if recommended == m %} <span class="badge primary">рекомендуется</span>{% endif %}</td>
+      <td class="mono">{{ n }}</td>
+      <td>{% if no_encoding %}<span class="badge">недоступен в Windows-1251</span>
+        {% elif ok %}<span class="badge success">применим</span>{% else %}<span class="badge">недостаточно</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small muted" style="margin-top:6px">Формат: {{ fmt|format_title }}, кодировка {{ {"utf-8": "UTF-8", "cp1251": "Windows-1251", "utf-16-le": "UTF-16", "utf-16-be": "UTF-16 (BE)"}.get(encoding, encoding) }}, размер {{ size|filesize }}.
+  Маркированный файл сохраняется в той же кодировке.</p>

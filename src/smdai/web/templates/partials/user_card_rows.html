@@ -1,0 +1,38 @@
+{# Строки списков карточки пользователя (name — какой список) и строка «Показать ещё». #}
+{% from "partials/macros.html" import more_row %}
+{% if name == "databases" %}
+  {% for d in rows %}
+  <tr>
+    <td><strong>{{ d.source or "не указан" }}</strong></td>
+    <td class="small">{% for t in d.tables %}<span class="mono">{{ t }}</span>{% if not loop.last %}, {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td>
+    <td class="small nowrap">{% if d.exports %}выгрузок {{ d.exports }} ({{ d.rows|thousands }} строк){% endif %}{% if d.exports and d.files %}<br>{% endif %}{% if d.files %}файлов {{ d.files }}{% endif %}</td>
+    <td class="small nowrap">{{ d.last|dt }}</td>
+  </tr>
+  {% endfor %}
+  {% if more_url %}{{ more_row(more_url, 4) }}{% endif %}
+{% elif name == "recipients" %}
+  {% for r, n, last in rows %}
+  <tr><td>{{ r }}</td><td>{{ n }}</td><td class="small nowrap">{{ last|dt }}</td></tr>
+  {% endfor %}
+  {% if more_url %}{{ more_row(more_url, 3) }}{% endif %}
+{% elif name == "addresses" %}
+  {% for ip, n, last in rows %}
+  <tr><td class="mono">{{ ip }}</td><td>{{ n }}</td><td class="small nowrap">{{ last|dt }}</td></tr>
+  {% endfor %}
+  {% if more_url %}{{ more_row(more_url, 3) }}{% endif %}
+{% elif name == "account_events" %}
+  {% for e in rows %}{% set d = e.details %}
+  <tr>
+    <td class="small nowrap">{{ e.ts|dt }}</td>
+    <td class="small">
+      {% if e.event == "login_failed" %}<span class="sev-warning">неудачный вход</span>{% if d.reason == "locked" %} (заблокирована){% endif %}
+      {% else %}{{ {"create": "создана", "delete": "удалена", "purge": "стёрта окончательно"}.get(d.action, "изменена") }}
+        {%- if d.role %}, роль {{ d.role }}{% endif %}
+        {%- for k, v in (d.changes or {}).items() %}{{ "," }} {{ {"is_active": "активна", "role": "роль", "password": "пароль", "full_name": "ФИО"}.get(k, k) }}: {{ ("да" if v else "нет") if v is sameas true or v is sameas false else ("сменён" if k == "password" else v) }}{% endfor %}
+      {% endif %}
+    </td>
+    <td class="small">{{ e.username or "—" }}</td>
+  </tr>
+  {% endfor %}
+  {% if more_url %}{{ more_row(more_url, 3) }}{% endif %}
+{% endif %}

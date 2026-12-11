@@ -1,0 +1,20 @@
+{% set s = obj.signature %}
+<div class="card">
+  <div class="alert success"><strong>Объект маркирован</strong>Сигнатура зарегистрирована в реестре, передача зафиксирована в журнале.</div>
+  <dl class="props">
+    <dt>Файл</dt><dd>{{ obj.filename }}</dd>
+    <dt>Получатель</dt><dd><strong>{{ s.recipient }}</strong>{% if s.recipient_details %}<div class="small muted">{{ s.recipient_details }}</div>{% endif %}</dd>
+    <dt>Источник (БД)</dt><dd>{{ s.source_db or "—" }}</dd>
+    <dt>Сессия выгрузки</dt><dd class="mono">{{ s.export_session }}</dd>
+    <dt>Метод</dt><dd>{{ s.method|method_title }}</dd>
+    <dt>Код сигнатуры</dt><dd class="mono">{{ s.code|code_hex }}</dd>
+    <dt>Идентификатор</dt><dd class="mono small">{{ s.id }}</dd>
+    <dt>Размер</dt><dd>{{ obj.size_original|filesize }} → {{ obj.size_marked|filesize }}</dd>
+    <dt>SHA-256 результата</dt><dd class="mono small">{{ obj.sha256_marked }}</dd>
+  </dl>
+  <div class="btn-row" style="margin-top:18px">
+    {% if "download" in perms %}<a class="btn" href="/api/objects/{{ obj.id }}/download">Скачать маркированный файл</a>{% endif %}
+    <a class="btn secondary" href="/objects/{{ obj.id }}">Карточка объекта</a>
+  </div>
+  <p class="small muted" style="margin-top:12px">Каждое скачивание фиксируется с IP-адресом; обращение извне корпоративной сети вызовет оповещение.</p>
+</div>

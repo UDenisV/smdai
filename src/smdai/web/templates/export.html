@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Выгрузка из СУБД{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Выгрузка из СУБД</h1>
+    <p>Маркированная выгрузка таблицы из защищаемой базы данных с контрольными точками.</p>
+  </div>
+  <a class="small" href="/help#export">Как это работает?</a>
+</div>
+
+{% if not sources %}
+<div class="alert info"><strong>Нет доступных источников данных</strong>Обратитесь к администратору для настройки подключения к СУБД.</div>
+{% else %}
+<div class="grid grid-2">
+  <form id="export-form" class="card" hx-post="/export" hx-target="#export-result">
+    <h2>1. Набор данных</h2>
+    <div class="field">
+      <label class="req" for="source_id">Источник данных</label>
+      <select id="source_id" name="source_id" hx-get="/export/tables" hx-target="#tables" hx-indicator="#tables-spin">
+        <option value="">— выберите —</option>
+        {% for s in sources %}<option value="{{ s.id }}">{{ s.name }} ({{ s.dbname }})</option>{% endfor %}
+      </select>
+    </div>
+    <div id="tables-spin" class="htmx-indicator muted small"><span class="spinner"></span> Подключение к СУБД…</div>
+    <div id="tables"></div>
+    <div id="columns"></div>
+
+    <h2 style="margin-top:18px">2. Получатель</h2>
+    <div class="field"><label class="req" for="recipient">Лицо или подразделение</label>
+      <input type="text" id="recipient" name="recipient" maxlength="256" required placeholder="Например: Петров П.П., отдел аналитики"></div>
+    <div class="row">
+      <div class="field"><label for="recipient_details">Дополнительные сведения</label>
+        <input type="text" id="recipient_details" name="recipient_details" placeholder="Основание, номер заявки"></div>
+      <div class="field"><label for="export_session">Идентификатор сессии</label>
+        <input type="text" id="export_session" name="export_session" maxlength="64" placeholder="Сформируется автоматически"></div>
+    </div>
+
+    <h2 style="margin-top:8px">3. Формат и метод</h2>
+    <div class="row">
+      <div class="field"><label>Формат файла</label>
+        <select name="format"><option value="csv">CSV</option><option value="json">JSON</option><option value="sql">SQL (INSERT)</option></select></div>
+      <div class="field"><label>Метод встраивания</label>
+        <select name="method">
+          <option value="">Автоматически</option>
+          {% for m, t in methods.items() %}<option value="{{ m }}">{{ t }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="submit">Запустить выгрузку</button>
+      <span class="htmx-indicator muted small"><span class="spinner"></span> Подготовка…</span>
+    </div>
+  </form>
+  <div id="export-result">
+    <div class="card muted">
+      <h2>Ход выгрузки</h2>
+      <p>Строки читаются порциями по первичному ключу таблицы; каждая порция маркируется и записывается на диск, после чего фиксируется контрольная точка.</p>
+      <p class="small">При разрыве соединения выгрузку можно возобновить с последней контрольной точки — без пропусков и повторов строк.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card flush">
+  <h2>Последние выгрузки</h2>
+  {% if jobs.rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Запуск</th><th>Таблица</th><th>Получатель</th><th>Строк</th><th>Состояние</th><th></th></tr></thead>
+    <tbody>
+    {% include "partials/export_jobs_rows.html" %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Выгрузок пока не было</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% if message %}<div class="alert success">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+<div class="card flush">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Диапазон</th><th>Описание</th><th></th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr>
+        <td class="mono">{{ e.cidr }}</td>
+        <td>{{ e.description or "—" }}</td>
+        <td class="actions"><button class="btn secondary sm" hx-post="/admin/whitelist/{{ e.id }}/delete" hx-target="#whitelist-table"
+                hx-confirm="Удалить диапазон {{ e.cidr }}? Обращения с этих адресов станут считаться внешними.">Удалить</button></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" class="empty">Список пуст: любое обращение будет считаться внешним</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>

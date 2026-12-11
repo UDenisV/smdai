@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Обслуживание{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Обслуживание и резервное копирование</h1>
+    <p>Регламентные задания встроенного планировщика, резервные копии реестра сигнатур и сроки хранения данных.</p>
+  </div>
+  <a class="btn secondary" href="/admin/maintenance">Обновить</a>
+</div>
+
+<div class="grid layout-aside">
+  <div id="maintenance">
+    {% include "partials/maintenance_main.html" %}
+  </div>
+  <div>
+    <div id="maintenance-settings">
+      {% include "partials/maintenance_settings.html" %}
+    </div>
+    <div class="card small">
+      <h2>Восстановление из копии</h2>
+      <p>Восстановление заменяет всё содержимое реестра, поэтому выполняется из командной строки при остановленном сервере приложения:</p>
+      <pre class="code-block">docker compose stop app
+docker compose run --rm app \
+  python -m smdai.cli \
+  restore &lt;копия&gt;
+docker compose start app</pre>
+      <p>Перед заменой данных копия проверяется целиком. Повреждённая или изменённая копия отклоняется, как и копия, созданная с другим ключом маркировки.
+        После восстановления автоматически проверяется целостность реестра и журнала.</p>
+      <p class="muted">Ключ маркировки <span class="mono">SMDAI_MARK_SECRET</span> в копию не входит: храните его отдельно.
+        Без ключа маркеры в утёкших данных не атрибутируются.</p>
+      <p class="muted">Каталог копий: <span class="mono">{{ backup_dir }}</span></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% from "partials/macros.html" import more_row %}
+{% for i in page.rows %}
+<tr>
+  <td class="nowrap">{{ i.created_at|dt }}</td>
+  <td><a href="/incidents/{{ i.id }}">{{ i.filename }}</a><div class="small muted">{{ i.size|filesize }}{% if i.source_url %} · {{ i.source_url|truncate(40) }}{% endif %}</div></td>
+  <td>{% if i.status == "confirmed" %}<span class="badge danger">утечка подтверждена</span>{% else %}<span class="badge success">маркеров не найдено</span>{% endif %}</td>
+  <td>{% for f in i.findings if f.registered %}{{ f.recipient }}{% if f.source_db %} <span class="muted small">({{ f.source_db }})</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
+  <td>{% if "admin_users" in perms %}<a href="/admin/users/{{ i.created_by_id }}">{{ i.created_by.username }}</a>{% else %}{{ i.created_by.username }}{% endif %}</td>
+</tr>
+{% endfor %}
+{% if page.more_url %}{{ more_row(page.more_url, 5) }}{% endif %}

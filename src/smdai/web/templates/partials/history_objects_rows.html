@@ -1,0 +1,12 @@
+{% from "partials/macros.html" import more_row %}
+{% for o in page.rows %}
+<tr>
+  <td class="nowrap">{{ o.created_at|dt }}</td>
+  <td><a href="/objects/{{ o.id }}">{{ o.filename }}</a><div class="small muted">{{ o.format|format_title }}, {{ o.size_marked|filesize }}</div></td>
+  <td>{{ o.signature.recipient }}</td>
+  <td>{{ o.signature.source_db or "—" }}<div class="small muted mono wrap-any">{{ o.signature.export_session }}</div></td>
+  <td class="nowrap">{{ o.signature.method|method_title }}</td>
+  <td>{% if "admin_users" in perms %}<a href="/admin/users/{{ o.created_by_id }}">{{ o.created_by.username }}</a>{% else %}{{ o.created_by.username }}{% endif %}</td>
+</tr>
+{% endfor %}
+{% if page.more_url %}{{ more_row(page.more_url, 6) }}{% endif %}

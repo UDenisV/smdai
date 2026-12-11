@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.filename }}{% endblock %}
+{% block content %}
+{% set s = obj.signature %}
+<div class="page-head">
+  <div>
+    <h1>{{ obj.filename }}</h1>
+    <p>Маркированный объект · {{ obj.created_at|dt }}</p>
+  </div>
+  {% if "download" in perms %}<a class="btn" href="/api/objects/{{ obj.id }}/download">Скачать</a>{% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Сигнатура и получатель</h2>
+    <dl class="props">
+      <dt>Получатель</dt><dd><strong>{{ s.recipient }}</strong>{% if s.recipient_details %}<div class="small muted">{{ s.recipient_details }}</div>{% endif %}</dd>
+      <dt>Источник (БД)</dt><dd>{{ s.source_db or "—" }}</dd>
+      <dt>Сессия выгрузки</dt><dd class="mono">{{ s.export_session }}</dd>
+      <dt>Метод</dt><dd>{{ s.method|method_title }}</dd>
+      <dt>Код сигнатуры</dt><dd class="mono">{{ s.code|code_hex }}</dd>
+      <dt>Идентификатор</dt><dd class="mono small">{{ s.id }}</dd>
+      <dt>Выдал</dt><dd>{{ s.created_by.full_name or s.created_by.username }}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Файл</h2>
+    <dl class="props">
+      <dt>Формат</dt><dd>{{ obj.format|format_title }}</dd>
+      <dt>Исходный размер</dt><dd>{{ obj.size_original|filesize }}</dd>
+      <dt>После маркировки</dt><dd>{{ obj.size_marked|filesize }}</dd>
+      <dt>SHA-256 исходного</dt><dd class="mono small">{{ obj.sha256_original }}</dd>
+      <dt>SHA-256 маркированного</dt><dd class="mono small">{{ obj.sha256_marked }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card flush">
+  <h2>Журнал передачи данных</h2>
+  <p class="muted small" style="padding:0 20px">Кто, когда и с какого IP-адреса получал доступ к объекту.</p>
+  {% if events.rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Время</th><th>Событие</th><th>Пользователь</th><th>IP-адрес</th><th>Подробности</th></tr></thead>
+    <tbody>
+    {% include "partials/object_events_rows.html" %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Событий нет</div>{% endif %}
+</div>
+{% endblock %}

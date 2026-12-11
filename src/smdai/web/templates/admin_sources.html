@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Источники данных{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Источники данных</h1>
+    <p>Подключения к защищаемым СУБД PostgreSQL и права доступа к их таблицам. Пароли хранятся в зашифрованном виде.</p>
+  </div>
+</div>
+
+<div id="sources-table">
+  {% include "partials/sources_table.html" %}
+</div>
+
+<form class="card" hx-post="/admin/sources" hx-target="#sources-table"
+      hx-on::after-request="if(event.detail.successful && !event.detail.xhr.response.includes('alert error')) this.reset()">
+  <h2>Новое подключение</h2>
+  <div class="grid grid-3" style="gap:0 16px">
+    <div class="field"><label class="req">Имя источника</label><input type="text" name="name" required placeholder="crm_prod">
+      <div class="help">Используется при атрибуции утечки</div></div>
+    <div class="field"><label class="req">Сервер</label><input type="text" name="host" required placeholder="db.corp.local"></div>
+    <div class="field"><label>Порт</label><input type="text" name="port" value="5432" inputmode="numeric" pattern="\d{1,5}"></div>
+    <div class="field"><label class="req">База данных</label><input type="text" name="dbname" required placeholder="crm"></div>
+    <div class="field"><label class="req">Пользователь</label><input type="text" name="username" required placeholder="smdai_reader">
+      <div class="help">Рекомендуется учётная запись только для чтения</div></div>
+    <div class="field"><label class="req">Пароль</label><input type="password" name="password" required autocomplete="new-password"></div>
+    <div class="field"><label>Режим SSL/TLS</label>
+      <select name="sslmode">{% for m in ssl_modes %}<option value="{{ m }}" {{ "selected" if m == "prefer" }}>{{ m }}</option>{% endfor %}</select></div>
+    <div class="field" style="grid-column: span 2"><label>Разрешённые таблицы</label>
+      <input type="text" name="allowed_tables" placeholder="public.*, crm.clients">
+      <div class="help">Шаблоны «схема.таблица» через запятую; пусто — все таблицы, доступные пользователю СУБД</div></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" type="submit">Добавить и проверить подключение</button>
+    <span class="htmx-indicator muted small"><span class="spinner"></span> Подключение к СУБД…</span>
+  </div>
+</form>
+{% endblock %}

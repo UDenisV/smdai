@@ -1,0 +1,15 @@
+{% from "partials/macros.html" import more_row %}
+{% for b in backups.rows %}
+<tr>
+  <td class="mono small">{{ b.name }}
+    {% if not b.valid %}<div><span class="badge danger">непригодна</span></div><div class="small" style="font-family:inherit">{{ b.error }}</div>{% endif %}</td>
+  <td class="nowrap small">{{ b.created_at|dt }}{% if b.trigger %}<div class="muted">{{ b.trigger|trigger_title }}</div>{% endif %}</td>
+  <td class="nowrap">{{ b.size|filesize }}</td>
+  <td class="small">{% if b.valid %}записей {{ b.records|thousands }}<div class="muted">сигнатур {{ b.tables.get("signatures", 0)|thousands }}{% if b.files %}, файлов {{ b.files }}{% endif %}</div>{% else %}—{% endif %}</td>
+  <td class="actions">
+    <button class="btn secondary sm" hx-post="/admin/maintenance/backups/{{ b.name }}/verify" hx-target="#maintenance" hx-disabled-elt="this">Проверить</button>
+    <a class="btn secondary sm" href="/admin/maintenance/backups/{{ b.name }}">Скачать</a>
+  </td>
+</tr>
+{% endfor %}
+{% if backups.more_url %}{{ more_row(backups.more_url, 5) }}{% endif %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Состояние системы{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Состояние системы</h1>
+    <p>Подключение к СУБД реестра, дисковое пространство, производительность модулей маркировки, целостность реестра.</p>
+  </div>
+  <a class="btn secondary" href="/admin/system">Обновить</a>
+</div>
+
+<div class="grid grid-3">
+  <div class="card">
+    <h2>СУБД реестра</h2>
+    <p>{% if status.db_ok %}<span class="badge success">доступна</span>{% else %}<span class="badge danger">недоступна</span>{% endif %}</p>
+    <dl class="props" style="grid-template-columns: 120px 1fr">
+      <dt>Тип</dt><dd>{{ status.db_dialect }}</dd>
+      <dt>Отклик</dt><dd>{% if status.db_latency_ms is not none %}{{ "%.1f"|format(status.db_latency_ms) }} мс{% else %}—{% endif %}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Дисковое пространство</h2>
+    {% set pct = status.disk_used_pct %}
+    <div class="progress {{ 'bad' if pct > 90 else 'warn' if pct > 75 }}"><span style="width: {{ pct|round(1) }}%"></span></div>
+    <dl class="props" style="grid-template-columns: 120px 1fr;margin-top:12px">
+      <dt>Занято</dt><dd>{{ "%.1f"|format(pct) }} %</dd>
+      <dt>Свободно</dt><dd>{{ status.disk_free|filesize }} из {{ status.disk_total|filesize }}</dd>
+      <dt>Хранилище</dt><dd>{{ status.storage_used|filesize }}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Модули маркировки</h2>
+    <dl class="props" style="grid-template-columns: 160px 1fr">
+      <dt>Среднее время</dt><dd>{% if status.avg_mark_ms is not none %}{{ "%.0f"|format(status.avg_mark_ms) }} мс{% else %}нет данных{% endif %}</dd>
+      <dt>Объектов</dt><dd>{{ status.objects }}</dd>
+      <dt>Верификаций</dt><dd>{{ status.incidents }} (утечек: {{ status.confirmed_incidents }})</dd>
+      <dt>Пользователей</dt><dd>{{ status.users }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="card-head" style="padding:16px 20px 0">
+    <h2>Защищаемые СУБД</h2>
+    {% if "admin_sources" in perms %}<a href="/admin/sources" class="small">Управление источниками →</a>{% endif %}
+  </div>
+  {% if status.sources %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Источник</th><th>Сервер</th><th>Состояние</th><th>Последняя проверка</th></tr></thead>
+    <tbody>
+    {% for s in status.sources %}
+      <tr>
+        <td><strong>{{ s.name }}</strong>{% if not s.is_active %} <span class="badge">отключён</span>{% endif %}</td>
+        <td class="mono small wrap-any">{{ s.host }}:{{ s.port }}/{{ s.dbname }}</td>
+        <td>{% if s.last_check_ok is none %}<span class="badge">не проверялся</span>{% elif s.last_check_ok %}<span class="badge success">доступен</span>{% else %}<span class="badge danger">недоступен</span>{% endif %}
+          <div class="small muted">{{ s.last_check_message|truncate(80) }}</div></td>
+        <td class="nowrap small">{{ s.last_check_at|dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Источники данных не настроены</div>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Целостность реестра сигнатур и журнала</h2>
+    {% if "admin_registry" in perms %}
+    <button class="btn" hx-post="/admin/system/integrity" hx-target="#integrity">Проверить сейчас</button>
+    {% endif %}
+  </div>
+  <div id="integrity">
+    {% set c = status.last_integrity_check %}
+    {% if c %}
+      <p>Последняя проверка: {{ c.ts|dt }} ({{ c.details.trigger|trigger_title }}) —
+      {% if c.details.registry_ok and c.details.audit_ok %}<span class="badge success">нарушений нет</span>
+      {% else %}<span class="badge danger">обнаружены нарушения</span>{% endif %}</p>
+    {% else %}<p class="muted">Проверка ещё не проводилась.</p>{% endif %}
+    <p class="small muted">Проверяются HMAC-суммы всех записей реестра и непрерывность хэш-цепочки журнала AuditLog. Автоматически — при каждом запуске системы и по расписанию (раздел «<a href="/admin/maintenance">Обслуживание</a>»).</p>
+  </div>
+</div>
+{% endblock %}

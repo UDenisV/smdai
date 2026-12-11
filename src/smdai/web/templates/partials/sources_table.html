@@ -1,0 +1,45 @@
+{% if message %}<div class="alert success">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+<div class="card flush">
+  {% if sources %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Источник</th><th>Подключение</th><th>Разрешённые таблицы</th><th>Состояние</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sources %}
+      <tr {% if not s.is_active %}style="opacity:.6"{% endif %}>
+        <td><strong>{{ s.name }}</strong>{% if not s.is_active %}<div class="small muted">отключён</div>{% endif %}</td>
+        <td class="mono small wrap-any">{{ s.username }}@{{ s.host }}:{{ s.port }}/{{ s.dbname }}<div class="muted">ssl: {{ s.sslmode }}</div></td>
+        <td>
+          <form hx-post="/admin/sources/{{ s.id }}" hx-target="#sources-table" style="display:flex;gap:6px">
+            <input type="hidden" name="action" value="allowed">
+            <input type="text" name="allowed_tables" value="{{ s.allowed_tables|join(', ') }}" placeholder="все таблицы" style="min-width:150px">
+            <button class="btn secondary sm" type="submit">Сохранить</button>
+          </form>
+        </td>
+        <td>
+          {% if s.last_check_ok is none %}<span class="badge">не проверялся</span>
+          {% elif s.last_check_ok %}<span class="badge success">доступен</span>
+          {% else %}<span class="badge danger">недоступен</span>{% endif %}
+          <div class="small muted">{{ s.last_check_message|truncate(70) }}</div>
+          <div class="small muted">{{ s.last_check_at|dt }}</div>
+        </td>
+        <td class="actions">
+          <button class="btn secondary sm" hx-post="/admin/sources/{{ s.id }}/check" hx-target="#sources-table">Проверить</button>
+          {% if s.is_active %}
+          <button class="btn secondary sm" hx-post="/admin/sources/{{ s.id }}" hx-vals='{"action": "deactivate"}' hx-target="#sources-table"
+                  hx-confirm="Отключить источник «{{ s.name }}»? Новые выгрузки из него станут невозможны.">Отключить</button>
+          {% else %}
+          <button class="btn secondary sm" hx-post="/admin/sources/{{ s.id }}" hx-vals='{"action": "activate"}' hx-target="#sources-table">Включить</button>
+          {% endif %}
+          {% if s.id not in with_exports %}
+          <button class="btn secondary sm danger-text" hx-post="/admin/sources/{{ s.id }}" hx-vals='{"action": "delete"}' hx-target="#sources-table"
+                  hx-confirm="Удалить источник «{{ s.name }}»? Подключение и сохранённый пароль будут удалены безвозвратно.">Удалить</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Источники данных не настроены</div>{% endif %}
+</div>
+{% if with_exports %}<p class="small muted">Источник, по которому уже выполнялись выгрузки, удалить нельзя: выгрузки остаются в реестре и ссылаются на него. Такой источник можно отключить.</p>{% endif %}

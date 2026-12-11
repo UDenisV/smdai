@@ -1,0 +1,14 @@
+{% if source_id %}
+  {% if tables %}
+  <div class="field">
+    <label class="req" for="table">Таблица</label>
+    <select id="table" name="table" hx-get="/export/columns" hx-include="#source_id" hx-target="#columns" hx-indicator="#tables-spin">
+      <option value="">— выберите —</option>
+      {% for t in tables %}<option value="{{ t.ref }}">{{ t.ref }}{% if t.estimated_rows > 0 %} (≈ {{ t.estimated_rows|thousands }} строк){% endif %}</option>{% endfor %}
+    </select>
+  </div>
+  {% else %}
+  <div class="alert warning">В источнике нет таблиц, разрешённых для выгрузки.</div>
+  {% endif %}
+{% endif %}
+<div id="columns" hx-swap-oob="innerHTML"></div>

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}История операций{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>История операций</h1>
+    <p>Ранее выполненные маркировки и проведённые верификации за выбранный период.</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <a href="/history?tab=objects" class="{{ 'active' if tab == 'objects' }}">Маркировки</a>
+  <a href="/history?tab=incidents" class="{{ 'active' if tab == 'incidents' }}">Верификации</a>
+</div>
+
+<form class="card filters" hx-get="/history" hx-target="#history-table" hx-trigger="change, keyup changed delay:400ms from:input[type=search], submit"
+      hx-push-url="true">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="field"><label>С даты</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+  <div class="field"><label>По дату</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+  {% if tab == "objects" %}
+  <div class="field" style="flex:1"><label>Поиск</label><input type="search" name="q" value="{{ q }}" placeholder="Файл, получатель, БД, сессия"></div>
+  {% else %}
+  <div class="field"><label>Результат</label>
+    <select name="status">
+      <option value="">Все</option>
+      <option value="confirmed" {{ "selected" if status == "confirmed" }}>Утечка подтверждена</option>
+      <option value="not_found" {{ "selected" if status == "not_found" }}>Маркеров не найдено</option>
+    </select>
+  </div>
+  {% endif %}
+  <a class="btn secondary" href="/history?tab={{ tab }}">Сбросить</a>
+</form>
+
+<div class="card flush" id="history-table">
+  {% include "partials/history_" ~ tab ~ ".html" %}
+</div>
+{% endblock %}

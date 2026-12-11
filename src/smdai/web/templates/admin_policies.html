@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Политики маркировки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Политики маркировки</h1>
+    <p>Правила на основе регулярных выражений и масок данных: какие типы контента маркировать обязательно, а какие не изменять никогда.</p>
+  </div>
+  <a class="small" href="/help#policies">Как это работает?</a>
+</div>
+
+<div id="policy-rules">
+  {% include "partials/policy_rules.html" %}
+</div>
+
+<div class="grid grid-2">
+  <form class="card" hx-post="/admin/policies/rules" hx-target="#policy-rules"
+        hx-on::after-request="if(event.detail.successful && !event.detail.xhr.response.includes('alert error')) this.reset()">
+    <h2>Новое правило</h2>
+    <div class="field"><label class="req">Тип контента</label><input type="text" name="title" required placeholder="Например: Паспорт РФ"></div>
+    <div class="row">
+      <div class="field"><label>Что проверяется</label>
+        <select name="kind">
+          <option value="value">Значение поля</option>
+          <option value="column">Имя поля (столбец, ключ)</option>
+        </select></div>
+      <div class="field"><label>Синтаксис шаблона</label>
+        <select name="syntax">
+          <option value="mask">Маска данных</option>
+          <option value="regex">Регулярное выражение</option>
+          <option value="glob">Шаблон имени (* ?)</option>
+        </select></div>
+    </div>
+    <div class="field"><label class="req">Шаблон</label><input type="text" name="pattern" required placeholder="9999 999999" class="mono">
+      <div class="help">Маска: <span class="kbd">9</span> цифра, <span class="kbd">A</span> буква, <span class="kbd">X</span> буква или цифра,
+        <span class="kbd">?</span> любой символ, <span class="kbd">*</span> любая последовательность. Значение должно совпасть с шаблоном целиком.</div></div>
+    <div class="field"><label>Действие</label>
+      <select name="action">
+        <option value="protect">Маркировать обязательно (конфиденциальный контент)</option>
+        <option value="exclude">Не изменять (служебные данные)</option>
+      </select></div>
+    <button class="btn" type="submit">Добавить правило</button>
+  </form>
+
+  <div>
+    <form class="card" hx-post="/admin/policies/test" hx-target="#policy-test">
+      <h2>Проверка правил</h2>
+      <div class="field"><label>Имя поля</label><input type="text" name="column" placeholder="passport (необязательно)"></div>
+      <div class="field"><label>Значения — по одному в строке</label>
+        <textarea name="values" style="min-height:110px" placeholder="4510 123456&#10;Иван Петров&#10;active">4510 123456
+Иван Петров
+active
++7 (912) 345-67-89</textarea></div>
+      <button class="btn secondary" type="submit">Проверить</button>
+      <div id="policy-test" style="margin-top:14px"></div>
+    </form>
+    <div class="card small">
+      <h2>Типовые правила</h2>
+      <ul style="margin:0 0 12px;padding-left:18px">
+        {% for r in presets %}<li><strong>{{ r.title }}</strong> — <span class="mono">{{ r.pattern }}</span> ({{ "маркировать" if r.action == "protect" else "не изменять" }})</li>{% endfor %}
+      </ul>
+      <button class="btn secondary sm" hx-post="/admin/policies/presets" hx-target="#policy-rules">Добавить типовые правила</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

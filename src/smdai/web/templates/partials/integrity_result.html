@@ -1,0 +1,11 @@
+{% if result.registry_ok and result.audit_ok %}
+<div class="alert success"><strong>Нарушений не обнаружено</strong>
+  Проверено записей реестра: {{ result.signatures_total }}, записей журнала: {{ result.audit_records_total }}. {{ checked_at|dt }}</div>
+{% else %}
+<div class="alert error"><strong>Обнаружено нарушение целостности</strong>
+  {% if not result.registry_ok %}Изменены записи реестра сигнатур: {{ result.corrupted_signatures|length }}.
+    <div class="mono small">{% for i in result.corrupted_signatures %}{{ i }}<br>{% endfor %}</div>{% endif %}
+  {% if not result.audit_ok %}Нарушена хэш-цепочка журнала на записях №{{ result.broken_audit_records|join(", ") }}.{% endif %}
+  <div style="margin-top:6px">Восстановите реестр из резервной копии и проведите расследование. Создано оповещение.</div>
+</div>
+{% endif %}

@@ -1,0 +1,35 @@
+{# Общий блок заключения: используется в результате верификации и в карточке инцидента. #}
+{% set attributed = inc.findings|selectattr("registered")|list %}
+{% if inc.status == "confirmed" %}
+<div class="verdict confirmed">
+  <div class="v-title">Утечка подтверждена</div>
+  Данные принадлежат организации. Источник установлен по {{ attributed|length }} сигнатур{{ "е" if attributed|length == 1 else "ам" }}.
+</div>
+{% for f in attributed %}
+<div class="card">
+  <h2>Источник утечки{% if attributed|length > 1 %} №{{ loop.index }}{% endif %}</h2>
+  <dl class="props">
+    <dt>Получатель</dt><dd><strong>{{ f.recipient }}</strong>{% if f.recipient_details %}<div class="small muted">{{ f.recipient_details }}</div>{% endif %}</dd>
+    <dt>База данных</dt><dd>{{ f.source_db or "—" }}</dd>
+    <dt>Сессия выгрузки</dt><dd class="mono">{{ f.export_session }}</dd>
+    <dt>Объект</dt><dd><a href="/objects/{{ f.object_id }}">{{ f.object_filename }}</a></dd>
+    <dt>Выдан</dt><dd>{{ f.issued_at|dt }}, сотрудник {{ f.issued_by }}</dd>
+    <dt>Метод обнаружения</dt><dd>{{ f.method_title }}</dd>
+    <dt>Надёжность</dt><dd>
+      {% if f.method == "zero_width" %}найдено кадров сигнатуры: {{ f.copies|int }}
+      {% else %}копий маркера: {{ "%.1f"|format(f.copies) }}, согласованность носителей {{ "%.1f"|format(f.agreement * 100) }} %{% endif %}
+      <div class="small muted">Контрольная сумма HMAC верна; вероятность ложного срабатывания &lt; 10<sup>−9</sup></div>
+    </dd>
+    <dt>Код сигнатуры</dt><dd class="mono">{{ f.code }}</dd>
+  </dl>
+</div>
+{% endfor %}
+{% else %}
+<div class="verdict clean">
+  <div class="v-title">Маркеры организации не обнаружены</div>
+  Во фрагменте нет сигнатур, выданных системой. Данные либо не принадлежат организации, либо не проходили маркировку, либо маркеры уничтожены.
+</div>
+{% endif %}
+{% for f in inc.findings if not f.registered %}
+<div class="alert error"><strong>Подлинный маркер отсутствует в реестре</strong>Код {{ f.code }} подписан ключом организации, но записи о нём нет. Возможно повреждение реестра — администратор уведомлён.</div>
+{% endfor %}

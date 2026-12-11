@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Учётные записи{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Учётные записи</h1>
+    <p>Создание, изменение, деактивация и удаление учётных записей; назначение ролей (RBAC).</p>
+  </div>
+</div>
+
+<div id="users-table">
+  {% include "partials/users_table.html" %}
+</div>
+
+<div class="grid grid-2">
+  <form class="card" hx-post="/admin/users" hx-target="#users-table" hx-on::after-request="if(event.detail.successful && !event.detail.xhr.response.includes('alert error')) this.reset()">
+    <h2>Новая учётная запись</h2>
+    <div class="row">
+      <div class="field"><label class="req">Имя пользователя</label><input type="text" name="username" required pattern="[a-zA-Z0-9_.\-]{3,64}" placeholder="ivanov"></div>
+      <div class="field"><label>ФИО</label><input type="text" name="full_name" placeholder="Иванов Иван Иванович"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label class="req">Роль</label>
+        <select name="role">
+          {% for r in roles %}<option value="{{ r.name }}" {{ "selected" if r.name == "officer" }}>{{ r.title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label class="req">Пароль</label><input type="password" name="password" required minlength="10" autocomplete="new-password">
+        <div class="help">Не менее 10 символов, буквы и цифры</div></div>
+    </div>
+    <button class="btn" type="submit">Создать</button>
+  </form>
+  <div class="card small">
+    <h2>Права ролей</h2>
+    <div class="grid grid-2" style="gap:12px">
+    {% for r in roles %}
+      <div>
+        <h3 style="margin-top:0">{{ r.title }}</h3>
+        <ul style="margin:0;padding-left:18px">{% for p in r.permissions %}<li>{{ p|permission_title }}</li>{% endfor %}</ul>
+      </div>
+    {% endfor %}
+    </div>
+    <p class="muted" style="margin-top:12px;margin-bottom:0">После {{ max_failed }} неудачных попыток входа учётная запись блокируется; разблокировка — повторной активацией или сменой пароля.</p>
+  </div>
+</div>
+{% endblock %}

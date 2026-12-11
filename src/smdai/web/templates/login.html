@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" style="{{ px_css_vars() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — СМДАИ</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/pressstart-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/pressstart-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
+  <script src="/static/login.js?v={{ static_version }}" defer></script>
+</head>
+<body class="login-body">
+<canvas id="px-field" aria-hidden="true"></canvas>
+<div class="login-page">
+  <form class="login-card" method="post" action="/login">
+    <div class="login-brand">
+      <span class="logo-mark"></span>
+      <div class="brand-name">СМДАИ</div>
+    </div>
+    <div class="brand-sub">Система превентивной маркировки данных и атрибуции источников утечек информации</div>
+    {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field">
+      <label for="username">Имя пользователя</label>
+      <input type="text" id="username" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn" type="submit">Войти</button>
+  </form>
+</div>
+</body>
+</html>

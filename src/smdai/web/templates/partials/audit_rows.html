@@ -1,0 +1,61 @@
+{% for e in rows %}
+<tr>
+  <td class="muted mono">{{ e.id }}</td>
+  <td class="nowrap">{{ e.ts|dt }}</td>
+  <td class="{{ 'sev-' ~ e.severity }}">{{ e.event|event_title }}</td>
+  <td>{% if e.user_id and "admin_users" in perms %}<a href="/admin/users/{{ e.user_id }}">{{ e.username }}</a>{% else %}{{ e.username or "система" }}{% endif %}</td>
+  <td class="mono">{{ e.ip or "—" }}</td>
+  <td class="small">
+    {% set d = e.details %}
+    {% if e.event == "mark" %}
+      <a href="/objects/{{ e.object_id }}">{{ d.filename }}</a> → «{{ d.recipient }}»{% if d.source_db %}, БД {{ d.source_db }}{% endif %}, {{ d.method|method_title }}
+    {% elif e.event in ("download", "external_access") and e.object_id %}
+      <a href="/objects/{{ e.object_id }}">объект</a>{% if e.event == "external_access" %} — адрес вне белого списка{% endif %}
+    {% elif e.event in ("verify", "leak_confirmed", "report") and d.incident_id %}
+      <a href="/incidents/{{ d.incident_id }}">инцидент</a>{% if d.recipient %} — источник «{{ d.recipient }}»{% endif %}{% if d.status == "not_found" %} — маркеров нет{% endif %}
+    {% elif e.event == "access_denied" %}
+      {{ d.method }} {{ d.path }} (требуется право «{{ d.permission }}»)
+    {% elif e.event == "login_failed" %}
+      {{ d.username }}: {{ "учётная запись заблокирована" if d.reason == "locked" else "неверные учётные данные" }}
+    {% elif e.event == "mark_rejected" %}
+      {{ d.filename }}: объект уже маркирован
+    {% elif e.event == "user_changed" %}
+      {{ {"create": "создание", "delete": "удаление", "purge": "окончательное удаление"}.get(d.action, "изменение") }} {{ d.target }}
+    {% elif e.event == "whitelist_changed" %}
+      {{ "добавлен" if d.action == "add" else "удалён" }} {{ d.cidr }}
+    {% elif e.event == "export_started" %}
+      {{ d.source }}: {{ d.table }}, {{ d.rows }} строк → «{{ d.recipient }}» ({{ d.format|format_title }})
+    {% elif e.event in ("export_interrupted", "export_failed") %}
+      {{ d.table }}: после {{ d.rows }} строк — {{ d.error }}
+    {% elif e.event == "export_resumed" %}
+      {{ d.table }}: продолжение с {{ d.from_rows }} строк
+    {% elif e.event == "source_changed" %}
+      {{ {"create": "добавлен", "update": "изменён", "delete": "удалён"}.get(d.action, d.action) }} источник {{ d.source }}
+    {% elif e.event == "source_check" %}
+      {{ d.source }}: {{ "доступен" if d.ok else "недоступен" }} — {{ d.message }}
+    {% elif e.event == "policy_changed" %}
+      версия {{ d.version }}: {{ d.comment }}
+    {% elif e.event == "registry_check" %}
+      {{ d.trigger|trigger_title }}: реестр {{ "в порядке" if d.registry_ok else "НАРУШЕН" }}, журнал {{ "в порядке" if d.audit_ok else "НАРУШЕН" }}
+    {% elif e.event == "backup_created" %}
+      <span class="mono">{{ d.backup }}</span> ({{ d.size|filesize }}, записей {{ d.records }}) {{ d.trigger|trigger_title }}{% if d.removed %}; удалено устаревших: {{ d.removed|length }}{% endif %}
+    {% elif e.event == "backup_downloaded" %}
+      <span class="mono">{{ d.backup }}</span>
+    {% elif e.event == "restore" %}
+      из <span class="mono">{{ d.backup }}</span>: записей {{ d.records }} за {{ (d.duration_ms / 1000)|round(1) }} с
+    {% elif e.event == "maintenance" %}
+      «{{ d.task|task_title }}» {{ d.trigger|trigger_title }}: {{ d.message }}
+    {% elif e.event == "settings_changed" %}
+      {% if d.section == "schedule" %}расписание «{{ d.task|task_title }}»: каждые {{ d.interval or (d.interval_hours ~ " ч") }}{% else %}{% set names = {"retention_days": "срок хранения, дн.", "backup_keep": "хранить копий", "backup_include_files": "файлы в копии", "purge_audit": "архивирование журнала"} %}параметры хранения{% for k, v in d.changes.items() %}{{ ":" if loop.first else "," }} {{ names.get(k, k) }} — {{ ("да" if v else "нет") if v is sameas true or v is sameas false else v }}{% else %} (без изменений){% endfor %}{% endif %}
+    {% elif e.event == "registry_viewed" %}
+      таблица <span class="mono">{{ d.table }}</span>
+    {% elif e.event == "audit_archived" %}
+      {{ d.records }} записей → <span class="mono">{{ d.archive }}</span>
+    {% endif %}
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="6" class="empty">Записей не найдено</td></tr>
+{% endfor %}
+{% from "partials/macros.html" import more_row %}
+{% if more_url %}{{ more_row(more_url, 6) }}{% endif %}

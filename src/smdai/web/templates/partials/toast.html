@@ -1,0 +1,4 @@
+<div class="alert {{ 'warning' if status_code == 409 else 'error' }}">
+  <strong>{% if status_code == 403 %}Доступ запрещён{% elif status_code == 404 %}Не найдено{% else %}Ошибка{% endif %}</strong>
+  {{ message }}
+</div>

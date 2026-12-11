@@ -1,0 +1,57 @@
+{% if message %}<div class="alert success">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+<div class="card flush">
+  <h2>Регламентные задания</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Задание</th><th>Расписание</th><th>Последний запуск</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tasks %}{% set s = specs[t.name] %}
+      <tr>
+        <td><strong>{{ s.title }}</strong><div class="small muted">{{ s.description }}</div>
+          <div class="small muted">не реже раза в {{ "сутки" if s.max_minutes == 1440 else "неделю" }}</div></td>
+        <td>
+          <form class="schedule" hx-post="/admin/maintenance/tasks/{{ t.name }}" hx-target="#maintenance">
+            {% set d, h, m = split_interval(t.interval_minutes) %}
+            <div class="interval small muted">каждые
+              <label><input type="number" name="interval_days" min="0" value="{{ d }}" required> сут</label>
+              <label><input type="number" name="interval_hours" min="0" max="23" value="{{ h }}" required> ч</label>
+              <label><input type="number" name="interval_minutes" min="0" max="59" value="{{ m }}" required> мин</label>
+            </div>
+            <label class="small muted inline">следующий
+              <input type="datetime-local" name="next_run_at" value="{{ t.next_run_at|dt('%Y-%m-%dT%H:%M') }}"></label>
+            <button class="btn secondary sm" type="submit">Сохранить</button>
+          </form>
+        </td>
+        <td>
+          {% if t.running %}<span class="badge primary">выполняется</span>
+          {% elif t.last_ok is none %}<span class="badge">не выполнялось</span>
+          {% elif t.last_ok %}<span class="badge success">успешно</span>
+          {% else %}<span class="badge danger">ошибка</span>{% endif %}
+          <div class="small muted">{{ t.last_started_at|dt }}</div>
+          {% if t.last_message %}<div class="small">{{ t.last_message|truncate(180) }}</div>{% endif %}
+        </td>
+        <td class="actions">
+          <button class="btn sm" hx-post="/admin/maintenance/tasks/{{ t.name }}/run" hx-target="#maintenance" hx-disabled-elt="this"
+                  {% if t.running %}disabled{% endif %}><span class="htmx-indicator spinner"></span> Выполнить сейчас</button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card flush">
+  <div class="card-head" style="padding:16px 20px 0">
+    <h2>Резервные копии</h2>
+    <button class="btn" hx-post="/admin/maintenance/tasks/backup/run" hx-target="#maintenance" hx-disabled-elt="this">
+      <span class="htmx-indicator spinner"></span> Создать копию сейчас</button>
+  </div>
+  {% if backups.rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Копия</th><th>Создана</th><th>Размер</th><th>Содержимое</th><th></th></tr></thead>
+    <tbody>
+    {% include "partials/backups_rows.html" %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">Резервных копий пока нет</div>{% endif %}
+</div>

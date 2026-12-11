@@ -1,0 +1,17 @@
+<tr id="alert-{{ a.id }}" {% if a.acknowledged %}style="opacity:.6"{% endif %}>
+  <td class="nowrap">{{ a.ts|dt }}</td>
+  <td><span class="badge {{ 'danger' if a.severity == 'critical' else 'warning' }}">{{ a.kind|alert_title }}</span></td>
+  <td>
+    {{ a.message }}
+    {% set d = a.details %}
+    <div class="small muted">
+      {% if d.ip %}IP {{ d.ip }}{% endif %}
+      {% if d.object_id %} · <a href="/objects/{{ d.object_id }}">объект</a>{% endif %}
+      {% if d.incident_id %} · <a href="/incidents/{{ d.incident_id }}">инцидент</a>{% endif %}
+    </div>
+  </td>
+  <td class="actions">
+    {% if a.acknowledged %}<span class="muted small">просмотрено</span>
+    {% else %}<button class="btn secondary sm" hx-post="/alerts/{{ a.id }}/ack" hx-target="#alert-{{ a.id }}" hx-swap="outerHTML">Отметить просмотренным</button>{% endif %}
+  </td>
+</tr>

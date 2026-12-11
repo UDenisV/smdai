@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Обзор{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Обзор</h1>
+    <p>Здравствуйте, {{ user.full_name or user.username }}. Роль: {{ user.role.title }}.</p>
+  </div>
+  <div class="btn-row">
+    {% if "mark" in perms %}<a class="btn" href="/mark">Маркировать объект</a>{% endif %}
+    {% if "verify" in perms %}<a class="btn secondary" href="/verify">Проверить фрагмент</a>{% endif %}
+  </div>
+</div>
+
+{% if status %}
+<div class="grid grid-4" style="margin-bottom:20px">
+  <div class="stat">
+    <div class="label">Реестр сигнатур (СУБД)</div>
+    <div class="value">{% if status.db_ok %}<span class="badge success">доступна</span>{% else %}<span class="badge danger">недоступна</span>{% endif %}</div>
+    <div class="hint">{{ status.db_dialect }}{% if status.db_latency_ms is not none %}, отклик {{ "%.1f"|format(status.db_latency_ms) }} мс{% endif %}</div>
+  </div>
+  <div class="stat"><div class="label">Выдано сигнатур</div><div class="value">{{ status.signatures }}</div></div>
+  <div class="stat"><div class="label">Подтверждённых утечек</div><div class="value">{{ status.confirmed_incidents }}</div><div class="hint">из {{ status.incidents }} проверок</div></div>
+  <div class="stat"><div class="label">Новых оповещений</div><div class="value">{{ status.open_alerts }}</div></div>
+</div>
+{% endif %}
+
+{% if activity is defined %}
+{% set months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"] %}
+{% set t = namespace(marks=0, checks=0, leaks=0) %}
+{% for week in activity %}{% for d in week if d %}{% set t.marks = t.marks + d.marks %}{% set t.checks = t.checks + d.checks %}{% set t.leaks = t.leaks + d.leaks %}{% endfor %}{% endfor %}
+<div class="card">
+  <div class="card-head" style="align-items:flex-start;flex-wrap:wrap">
+    <div><h2>Активность за год</h2><div class="small muted">Каждая клетка — день: маркировки и верификации</div></div>
+    <div class="heat-totals">
+      <div><b>{{ t.marks }}</b><span>маркировок</span></div>
+      <div><b>{{ t.checks }}</b><span>верификаций</span></div>
+      <div><b>{{ t.leaks }}</b><span>утечек подтверждено</span></div>
+    </div>
+  </div>
+  {# старые недели скрываются на узких экранах: o26 — старше полугода, o17 — старше четырёх месяцев #}
+  <div class="heatmap">
+    <span></span><span class="lbl">пн</span><span></span><span class="lbl">ср</span><span></span><span class="lbl">пт</span><span></span><span class="lbl">вс</span>
+    {% for week in activity %}
+      {% set w = loop.index0 %}
+      {% set old = (" o26" if loop.revindex0 >= 26 else "") ~ (" o17" if loop.revindex0 >= 17 else "") %}
+      <span class="month{{ old }}">{% if week[0] and week[0].day.day <= 7 %}{{ months[week[0].day.month - 1] }}{% endif %}</span>
+      {% for d in week %}
+        {% if d %}<span class="hm l{{ d.level }}{{ ' leak' if d.leaks }}{{ old }}" style="--i: {{ w + loop.index0 }}"
+              title="{{ d.day.strftime('%d.%m.%Y') }}: маркировок {{ d.marks }}, верификаций {{ d.checks }}{% if d.leaks %}, подтверждённых утечек {{ d.leaks }}{% endif %}"></span>
+        {% else %}<span class="hm none{{ old }}"></span>{% endif %}
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <div class="heatmap-legend">
+    <span class="scale">меньше <span class="hm"></span><span class="hm l1"></span><span class="hm l2"></span><span class="hm l3"></span><span class="hm l4"></span> больше</span>
+    <span class="scale"><span class="hm leak"></span> день с подтверждённой утечкой</span>
+  </div>
+</div>
+{% endif %}
+
+{% if alerts %}
+<div class="card flush">
+  <div class="card-head" style="padding:16px 20px 0"><h2>Новые оповещения</h2><a href="/alerts" class="small">Все оповещения →</a></div>
+  <div class="table-wrap"><table>
+    <tbody>
+    {% for a in alerts %}
+      <tr>
+        <td class="nowrap muted small">{{ a.ts|dt }}</td>
+        <td><span class="badge {{ 'danger' if a.severity == 'critical' else 'warning' }}">{{ a.kind|alert_title }}</span></td>
+        <td>{{ a.message }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if objects is defined %}
+<div class="grid grid-2">
+  <div class="card flush">
+    <div class="card-head" style="padding:16px 20px 0"><h2>Последние маркировки</h2><a href="/history" class="small">История →</a></div>
+    {% if objects %}
+    <div class="table-wrap"><table>
+      <tbody>
+      {% for o in objects %}
+        <tr>
+          <td><a href="/objects/{{ o.id }}">{{ o.filename }}</a><div class="small muted">{{ o.created_at|dt }}</div></td>
+          <td>{{ o.signature.recipient }}<div class="small muted">{{ o.signature.method|method_title }}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<div class="empty">Маркировок пока нет</div>{% endif %}
+  </div>
+  <div class="card flush">
+    <div class="card-head" style="padding:16px 20px 0"><h2>Последние верификации</h2><a href="/history?tab=incidents" class="small">История →</a></div>
+    {% if incidents %}
+    <div class="table-wrap"><table>
+      <tbody>
+      {% for i in incidents %}
+        <tr>
+          <td><a href="/incidents/{{ i.id }}">{{ i.filename }}</a><div class="small muted">{{ i.created_at|dt }}</div></td>
+          <td>{% if i.status == "confirmed" %}<span class="badge danger">утечка подтверждена</span>{% else %}<span class="badge success">маркеров не найдено</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<div class="empty">Верификаций пока нет</div>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if audit and status %}
+<div class="card flush">
+  <div class="card-head" style="padding:16px 20px 0"><h2>Последние события</h2><a href="/audit" class="small">Журнал →</a></div>
+  <div class="table-wrap"><table>
+    <tbody>
+    {% for e in audit %}
+      <tr>
+        <td class="nowrap muted small">{{ e.ts|dt }}</td>
+        <td class="{{ 'sev-' ~ e.severity }}">{{ e.event|event_title }}</td>
+        <td>{{ e.username or "система" }}</td>
+        <td class="mono muted">{{ e.ip or "" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

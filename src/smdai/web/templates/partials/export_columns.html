@@ -1,0 +1,14 @@
+<div class="field">
+  <label>Столбцы</label>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;max-height:220px;overflow:auto">
+    {% for c in columns %}
+    <label style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0">
+      <input type="checkbox" name="columns" value="{{ c.name }}" checked>
+      <span class="mono">{{ c.name }}</span><span class="small muted">{{ c.data_type }}{% if c.is_key %}, ключ{% endif %}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% if not columns|selectattr("is_key")|list %}
+  <div class="help">У таблицы нет первичного ключа — порции читаются по физическому адресу строк (ctid). Не изменяйте таблицу во время выгрузки.</div>
+  {% endif %}
+</div>

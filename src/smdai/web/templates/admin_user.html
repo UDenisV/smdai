@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ p.user.username }}{% endblock %}
+{% block content %}
+{% set u = p.user %}
+<div class="page-head">
+  <div style="display:flex;gap:16px;align-items:center">
+  {{ identicon(u.username, "lg") }}
+  <div>
+    <h1>{{ u.full_name or u.username }}</h1>
+    <p><span class="mono">{{ u.username }}</span> · {{ u.role.title }} ·
+      {% if u.deleted_at %}<span class="badge">удалена {{ u.deleted_at|dt("%d.%m.%Y") }}</span>
+      {% elif not u.is_active %}<span class="badge">деактивирована</span>
+      {% elif u.failed_logins >= request.app.state.ctx.settings.max_failed_logins %}<span class="badge danger">заблокирована</span>
+      {% else %}<span class="badge success">активна</span>{% endif %}</p>
+  </div>
+  </div>
+  <a class="btn secondary" href="/admin/users">← Учётные записи</a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:20px">
+  <div class="stat"><div class="label">Выдано файлов</div><div class="value">{{ p.files }}</div>
+    <div class="hint">маркировка загруженных файлов</div></div>
+  <div class="stat"><div class="label">Выгрузок из СУБД</div><div class="value">{{ p.exports }}</div>
+    <div class="hint">{{ p.databases|sum(attribute="rows")|thousands }} строк</div></div>
+  <div class="stat"><div class="label">Верификаций</div><div class="value">{{ p.incidents }}</div>
+    <div class="hint">из них утечек подтверждено: {{ p.confirmed }}</div></div>
+  <div class="stat"><div class="label">Учётная запись</div><div class="value small-value">{{ u.created_at|dt("%d.%m.%Y") }}</div>
+    <div class="hint">последний вход: {{ u.last_login_at|dt }}</div></div>
+</div>
+
+{% macro card_list(name, title, head, empty) %}
+  <div class="card flush">
+    <h2>{{ title }}</h2>
+    {% set part = lists[name] %}
+    {% if part.rows %}
+    <div class="table-wrap"><table>
+      <thead><tr>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% with rows=part.rows, more_url=part.more_url %}{% include "partials/user_card_rows.html" %}{% endwith %}</tbody>
+    </table></div>
+    {% else %}<div class="empty">{{ empty }}</div>{% endif %}
+  </div>
+{% endmacro %}
+<div class="grid grid-2">
+  {{ card_list("databases", "Базы данных и таблицы", ["Источник", "Таблицы", "Выдачи", "Последнее обращение"], "С базами данных не работал") }}
+  {{ card_list("recipients", "Кому выдавал данные", ["Получатель", "Выдач", "Последняя"], "Данные не выдавал") }}
+  {{ card_list("addresses", "Адреса входа и работы", ["IP-адрес", "Событий", "Последнее"], "Событий с адресом нет") }}
+  {{ card_list("account_events", "Изменения учётной записи", ["Время", "Событие", "Кто"], "Изменений нет") }}
+</div>
+
+<div class="card flush">
+  <h2>Журнал действий</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>№</th><th>Время</th><th>Событие</th><th>Пользователь</th><th>IP-адрес</th><th>Подробности</th></tr></thead>
+    <tbody>
+    {% if events.rows %}{% with rows=events.rows, more_url=events.more_url %}{% include "partials/audit_rows.html" %}{% endwith %}
+    {% else %}<tr><td colspan="6" class="empty">Действий не зафиксировано</td></tr>{% endif %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

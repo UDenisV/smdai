@@ -1,0 +1,9 @@
+{# Строка «Показать ещё»: подгружает следующую порцию строк таблицы на место самой себя. #}
+{% macro more_row(url, colspan) -%}
+<tr class="more-row">
+  <td colspan="{{ colspan }}" style="text-align:center">
+    <button class="btn secondary sm" hx-get="{{ url }}" hx-target="closest tr" hx-swap="outerHTML">
+      <span class="htmx-indicator spinner"></span> Показать ещё</button>
+  </td>
+</tr>
+{%- endmacro %}

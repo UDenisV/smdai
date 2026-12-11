@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Журнал AuditLog{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Журнал AuditLog</h1>
+    <p>Все операции с маркированными объектами и действия пользователей. Записи защищены хэш-цепочкой от изменения.</p>
+  </div>
+</div>
+
+<form class="card filters" hx-get="/audit" hx-target="#audit-rows" hx-trigger="change, keyup changed delay:400ms from:input[type=search], submit" hx-push-url="true">
+  <div class="field"><label>Событие</label>
+    <select name="event">
+      <option value="">Все события</option>
+      {% for key, title in EVENT_TITLES.items() %}
+      <option value="{{ key }}" {{ "selected" if filters.event == key }}>{{ title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field"><label>Важность</label>
+    <select name="severity">
+      <option value="">Любая</option>
+      <option value="critical" {{ "selected" if filters.severity == "critical" }}>Критическая</option>
+      <option value="warning" {{ "selected" if filters.severity == "warning" }}>Предупреждение</option>
+      <option value="info" {{ "selected" if filters.severity == "info" }}>Информация</option>
+    </select>
+  </div>
+  <div class="field"><label>Пользователь</label><input type="search" name="username" value="{{ filters.username }}" placeholder="Имя пользователя"></div>
+  <div class="field"><label>С даты</label><input type="date" name="date_from" value="{{ filters.date_from }}"></div>
+  <div class="field"><label>По дату</label><input type="date" name="date_to" value="{{ filters.date_to }}"></div>
+  <a class="btn secondary" href="/audit">Сбросить</a>
+</form>
+
+<div class="card flush">
+  <div class="table-wrap"><table>
+    <thead><tr><th>№</th><th>Время</th><th>Событие</th><th>Пользователь</th><th>IP-адрес</th><th>Подробности</th></tr></thead>
+    <tbody id="audit-rows">
+      {% include "partials/audit_rows.html" %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% from "partials/macros.html" import more_row %}
+{% for a in alerts.rows %}{% include "partials/alert_row.html" %}{% endfor %}
+{% if alerts.more_url %}{{ more_row(alerts.more_url, 4) }}{% endif %}

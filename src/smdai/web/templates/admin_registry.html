@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Просмотр реестра{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Просмотр реестра</h1>
+    <p>Содержимое таблиц базы данных реестра — только для чтения. Пароли и их хэши не отображаются.</p>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  {% for t in tables %}
+  <a class="card table-card" href="/admin/registry/{{ t.name }}">
+    <div class="card-head" style="margin-bottom:4px">
+      <h2>{{ t.title }}</h2>
+      <span class="badge">{{ t.rows|thousands }}</span>
+    </div>
+    <div class="small muted">{{ t.description }}</div>
+    <div class="small mono muted" style="margin-top:6px">{{ t.name }}</div>
+  </a>
+  {% endfor %}
+</div>
+<p class="small muted">Изменять данные здесь нельзя: записи реестра защищены контрольными суммами, и правка в обход системы обнаруживается проверкой целостности.</p>
+{% endblock %}

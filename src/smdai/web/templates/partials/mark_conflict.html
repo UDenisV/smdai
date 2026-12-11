@@ -1,0 +1,29 @@
+<div class="card">
+  <div class="alert warning">
+    <strong>Объект уже содержит маркер системы</strong>
+    Повторная маркировка добавит вторую сигнатуру: при утечке будут найдены обе.
+    Обычно это означает, что получатель передаёт ранее выданные данные дальше.
+  </div>
+  {% if known %}
+  <h3>Ранее выданные сигнатуры</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Получатель</th><th>Выдана</th><th>Объект</th></tr></thead>
+    <tbody>
+    {% for s in known %}
+      <tr>
+        <td>{{ s.recipient }}</td>
+        <td class="nowrap">{{ s.created_at|dt }}</td>
+        <td><a href="/objects/{{ s.data_object_id }}">карточка</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted">Маркер подлинный, но запись о нём в реестре отсутствует — проверьте целостность реестра.</p>
+  {% endif %}
+  <div class="btn-row" style="margin-top:16px">
+    <button class="btn danger" hx-post="/mark" hx-include="#mark-form" hx-encoding="multipart/form-data"
+            hx-vals='{"force": "true"}' hx-target="#mark-result">Маркировать повторно</button>
+    <span class="muted small">Действие будет отражено в журнале.</span>
+  </div>
+</div>

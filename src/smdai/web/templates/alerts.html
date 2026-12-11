@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Оповещения{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Оповещения</h1>
+    <p>Выход данных за периметр сети, попытки несанкционированного доступа, подтверждённые утечки, нарушения целостности.</p>
+  </div>
+  <div class="tabs" style="margin:0;border:none">
+    <a href="/alerts" class="{{ 'active' if not show_all }}">Новые</a>
+    <a href="/alerts?all=1" class="{{ 'active' if show_all }}">Все</a>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Время</th><th>Тип</th><th>Сообщение</th><th></th></tr></thead>
+    <tbody>
+    {% if alerts.rows %}{% include "partials/alerts_rows.html" %}
+    {% else %}<tr><td colspan="4" class="empty">{{ "Оповещений нет" if show_all else "Новых оповещений нет" }}</td></tr>{% endif %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

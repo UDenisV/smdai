@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smdai"
+version = "0.1.0"
+description = "СМДАИ — система превентивной маркировки данных и атрибуции источников утечек"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.140",
+    "uvicorn[standard]>=0.50",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.6",
+    "pyjwt>=2.10",
+    "argon2-cffi>=25.1",
+    "python-multipart>=0.0.20",
+    "jinja2>=3.1",
+    "tzdata>=2024.1",
+    "reportlab>=4.2",
+    "cryptography>=44",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.28"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"smdai.web" = ["templates/**/*.html", "static/*", "static/fonts/*"]
+"smdai.reports" = ["fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,42 @@
+{% if message %}<div class="alert success">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+<div class="card flush">
+  <div class="card-head" style="padding:16px 20px 0">
+    <h2>Действующая политика{% if policy.version %} — версия {{ policy.version }}{% endif %}</h2>
+  </div>
+  {% if policy.rules %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Тип контента</th><th>Проверяется</th><th>Шаблон</th><th>Действие</th><th></th></tr></thead>
+    <tbody>
+    {% for r in policy.rules %}
+      <tr {% if not r.enabled %}style="opacity:.55"{% endif %}>
+        <td><strong>{{ r.title }}</strong>{% if not r.enabled %} <span class="badge">отключено</span>{% endif %}</td>
+        <td>{{ "имя поля" if r.kind == "column" else "значение" }}</td>
+        <td><span class="mono">{{ r.pattern }}</span><div class="small muted">{{ {"regex": "регулярное выражение", "mask": "маска данных", "glob": "шаблон имени"}[r.syntax] }}</div></td>
+        <td>{% if r.action == "protect" %}<span class="badge primary">маркировать</span>{% else %}<span class="badge">не изменять</span>{% endif %}</td>
+        <td class="actions">
+          <button class="btn secondary sm" hx-post="/admin/policies/rules/{{ loop.index0 }}" hx-vals='{"action": "toggle"}' hx-target="#policy-rules">{{ "Отключить" if r.enabled else "Включить" }}</button>
+          <button class="btn secondary sm" hx-post="/admin/policies/rules/{{ loop.index0 }}" hx-vals='{"action": "delete"}' hx-target="#policy-rules"
+                  hx-confirm="Удалить правило «{{ r.title }}»?">Удалить</button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">Правил нет — действует встроенная эвристика: маркируются текстовые значения (ФИО, адреса, комментарии),
+    не изменяются e-mail, числа, даты, коды и идентификаторы.</div>
+  {% endif %}
+  {% if history.rows %}
+  <details style="padding:12px 20px 16px">
+    <summary class="small" style="cursor:pointer">История версий ({{ policy.version }})</summary>
+    <div class="table-wrap" style="margin-top:8px"><table>
+      <thead><tr><th>Версия</th><th>Дата</th><th>Автор</th><th>Изменение</th><th>Правил</th></tr></thead>
+      <tbody>
+      {% include "partials/policy_history_rows.html" %}
+      </tbody>
+    </table></div>
+    <p class="small muted" style="margin:8px 0 0">Версии неизменяемы. Верификация учитывает все версии, поэтому файлы, маркированные по старым правилам, атрибутируются.</p>
+  </details>
+  {% endif %}
+</div>

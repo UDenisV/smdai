@@ -1,0 +1,144 @@
+# СМДАИ: развёртывание с шифрованием всех соединений.
+#
+#   браузер ──HTTPS (TLS 1.2/1.3)──> nginx ──HTTPS──> app ──TLS (verify-full)──> db
+#
+# Наружу публикуется только nginx. Сертификаты выпускаются при первом запуске
+# (сервис certs) в том certs; для эксплуатации их можно заменить сертификатами
+# корпоративного УЦ (ca.crt, server.crt, server.key, db.key).
+#
+# Резервные копии реестра создаёт встроенный планировщик в томе backups
+# (см. раздел «Обслуживание» веб-интерфейса); копировать их за пределы хоста:
+#   docker compose cp app:/data/backups ./backups
+
+# Ограничение журналов контейнеров: не более 5 × 10 МБ на сервис.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  certs:
+    build: .
+    user: "0"
+    command: ["python", "-m", "smdai.cli", "gen-certs", "--out", "/certs"]
+    environment:
+      SMDAI_TLS_HOSTNAMES: ${SMDAI_TLS_HOSTNAMES:-}
+    volumes:
+      - certs:/certs
+    networks: [internal]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/server.crt
+      - -c
+      - ssl_key_file=/certs/db.key
+      - -c
+      - ssl_ca_file=/certs/ca.crt
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    environment:
+      POSTGRES_DB: smdai
+      POSTGRES_USER: smdai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_VIEWER_PASSWORD: ${POSTGRES_VIEWER_PASSWORD:-}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - certs:/certs:ro
+      - ./deploy/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smdai -d smdai"]
+      interval: 5s
+      retries: 10
+    # реестр сигнатур недоступен извне: порт не публикуется
+    networks: [internal]
+    logging: *logging
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SMDAI_DATABASE_URL: postgresql+psycopg://smdai:${POSTGRES_PASSWORD}@db:5432/smdai?sslmode=verify-full&sslrootcert=/certs/ca.crt
+      SMDAI_TLS_CERT: /certs/server.crt
+      SMDAI_TLS_KEY: /certs/server.key
+      SMDAI_TLS_CA: /certs/ca.crt
+      SMDAI_SECURE_COOKIES: "true"
+    volumes:
+      - storage:/data/storage
+      - backups:/data/backups
+      - certs:/certs:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    logging: *logging
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    environment:
+      HTTPS_PORT: ${SMDAI_HTTPS_PORT:-8443}
+    ports:
+      - "${SMDAI_HTTPS_PORT:-8443}:443"
+      - "${SMDAI_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./deploy/nginx/smdai.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certs:/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [internal]
+    logging: *logging
+
+  # Просмотр БД (Adminer) — только с этого компьютера: http://localhost:8081
+  # Запуск: docker compose --profile tools up -d adminer
+  # Реестр: сервер db, пользователь smdai_viewer (только чтение), пароль POSTGRES_VIEWER_PASSWORD, база smdai.
+  # Демо-CRM: сервер demo-db, пользователь crm_owner, пароль crm-owner-demo, база crm.
+  adminer:
+    image: adminer:4.8.1
+    restart: unless-stopped
+    profiles: [tools]
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:${SMDAI_ADMINER_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    logging: *logging
+
+  # Демонстрационная защищаемая СУБД (CRM). Запуск: docker compose --profile demo up -d
+  demo-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    profiles: [demo]
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm_owner
+      POSTGRES_PASSWORD: crm-owner-demo
+    volumes:
+      - ./deploy/demo/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [internal]
+
+volumes:
+  pgdata:
+  storage:
+  backups:
+  certs:
+
+networks:
+  internal:

@@ -1,0 +1,42 @@
+{% set running = job.status in ("pending", "running") %}
+<div class="card" id="job-{{ job.id }}"
+     {% if running %}hx-get="/export/jobs/{{ job.id }}" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  <div class="card-head">
+    <h2>Выгрузка {{ job.data_source.name }}: <span class="mono">{{ job.table_ref }}</span></h2>
+    <span class="badge {{ job.status|job_badge }}">{{ job.status|job_status }}</span>
+  </div>
+  {% set pct = job.progress %}
+  <div class="progress {{ 'warn' if job.status == 'interrupted' else 'bad' if job.status == 'failed' }}"><span style="width: {{ pct|round(1) }}%"></span></div>
+  <p class="small muted" style="margin-top:6px">{{ job.processed_rows|thousands }} из {{ job.total_rows|thousands }} строк · {{ "%.1f"|format(pct) }} %</p>
+
+  {% if job.status == "interrupted" %}
+  <div class="alert warning"><strong>Выгрузка прервана</strong>{{ job.error }}<br>
+    Сохранена контрольная точка после {{ job.processed_rows|thousands }} строк — продолжение начнётся с неё.</div>
+  {% elif job.status == "failed" %}
+  <div class="alert error"><strong>Выгрузка завершилась ошибкой</strong>{{ job.error }}</div>
+  {% elif job.status == "completed" %}
+  <div class="alert success"><strong>Выгрузка завершена</strong>Объект маркирован, сигнатура зарегистрирована в реестре, передача зафиксирована в журнале.</div>
+  {% endif %}
+
+  <dl class="props">
+    <dt>Получатель</dt><dd><strong>{{ job.recipient }}</strong>{% if job.recipient_details %}<div class="small muted">{{ job.recipient_details }}</div>{% endif %}</dd>
+    <dt>Сессия выгрузки</dt><dd class="mono">{{ job.export_session }}</dd>
+    <dt>Формат и метод</dt><dd>{{ job.format|format_title }}, {{ job.method|method_title if job.method else "определяется…" }}</dd>
+    <dt>Столбцы</dt><dd class="small">{{ job.columns|join(", ") }}</dd>
+    <dt>Ключ упорядочивания</dt><dd class="mono small">{{ job.key_columns|join(", ") if job.key_columns else "ctid (нет первичного ключа)" }}</dd>
+    <dt>Контрольных точек</dt><dd>{{ job.checkpoints_count }}{% if job.resumed_count %} · возобновлялась {{ job.resumed_count }} раз{% endif %}</dd>
+    <dt>Код сигнатуры</dt><dd class="mono">{{ job.signature_code|code_hex }}</dd>
+    <dt>Запущена</dt><dd>{{ job.created_at|dt }}{% if job.finished_at %} · завершена {{ job.finished_at|dt }}{% endif %}</dd>
+  </dl>
+
+  <div class="btn-row" style="margin-top:16px">
+    {% if job.status in ("interrupted", "failed") and "mark" in perms %}
+    <button class="btn" hx-post="/export/jobs/{{ job.id }}/resume" hx-target="#job-{{ job.id }}" hx-swap="outerHTML">Возобновить с контрольной точки</button>
+    {% endif %}
+    {% if job.status == "completed" %}
+      {% if "download" in perms %}<a class="btn" href="/api/objects/{{ job.data_object_id }}/download">Скачать маркированный файл</a>{% endif %}
+      <a class="btn secondary" href="/objects/{{ job.data_object_id }}">Карточка объекта</a>
+    {% endif %}
+    {% if running %}<span class="muted small"><span class="spinner"></span> Выполняется в фоне — страницу можно закрыть</span>{% endif %}
+  </div>
+</div>

@@ -1,0 +1,15 @@
+{% from "partials/macros.html" import more_row %}
+{% for e in events.rows %}
+<tr>
+  <td class="nowrap">{{ e.ts|dt }}</td>
+  <td class="{{ 'sev-' ~ e.severity }}">{{ e.event|event_title }}</td>
+  <td>{{ e.username or "—" }}</td>
+  <td class="mono">{{ e.ip or "—" }}</td>
+  <td class="small muted">
+    {% set d = e.details %}
+    {% if e.event == "mark" %}получатель «{{ d.recipient }}»{% if d.table %}, таблица {{ d.table }}, строк {{ d.rows|thousands }}{% endif %}{% if d.carriers %}, носителей {{ d.carriers }}{% endif %}{% if d.duration_ms is defined %}, {{ d.duration_ms }} мс{% endif %}
+    {% elif e.event == "external_access" %}адрес вне белого списка корпоративной сети{% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% if events.more_url %}{{ more_row(events.more_url, 5) }}{% endif %}

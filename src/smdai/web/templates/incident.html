@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Инцидент{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Верификация «{{ inc.filename }}»</h1>
+    <p>{{ inc.created_at|dt }} · аналитик {{ inc.created_by.username }}</p>
+  </div>
+  {% if "reports" in perms %}
+  <div class="btn-row">
+    <a class="btn" href="/api/incidents/{{ inc.id }}/report.pdf">Отчёт PDF</a>
+    <a class="btn secondary" href="/api/incidents/{{ inc.id }}/report.json">Отчёт JSON</a>
+  </div>
+  {% endif %}
+</div>
+
+{% include "partials/findings.html" %}
+
+<div class="card">
+  <h2>Исследованный материал</h2>
+  <dl class="props">
+    <dt>Файл</dt><dd>{{ inc.filename }}</dd>
+    <dt>Размер</dt><dd>{{ inc.size|filesize }}</dd>
+    <dt>SHA-256</dt><dd class="mono small">{{ inc.sha256 }}</dd>
+    <dt>Где обнаружен</dt><dd>{% if inc.source_url %}{{ inc.source_url }}{% else %}—{% endif %}</dd>
+    <dt>Идентификатор инцидента</dt><dd class="mono small">{{ inc.id }}</dd>
+  </dl>
+</div>
+{% endblock %}

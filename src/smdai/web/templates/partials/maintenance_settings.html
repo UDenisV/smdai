@@ -1,0 +1,16 @@
+<form class="card" hx-post="/admin/maintenance/settings" hx-target="#maintenance-settings">
+  <h2>Параметры хранения</h2>
+  {% if message %}<div class="alert success">{{ message }}</div>{% endif %}
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  <div class="field"><label class="req">Срок хранения, дней</label>
+    <input type="number" name="retention_days" min="7" max="3650" value="{{ settings.retention_days }}" required>
+    <div class="help">Задание «Очистка» удаляет то, что хранится дольше этого срока: временные файлы, незавершённые выгрузки и просмотренные оповещения. Рекомендуемое значение — 90 дней.</div></div>
+  <div class="field"><label class="req">Хранить резервных копий</label>
+    <input type="number" name="backup_keep" min="1" max="365" value="{{ settings.backup_keep }}" required>
+    <div class="help">После создания новой копии самые старые сверх этого числа удаляются</div></div>
+  <label class="check"><input type="checkbox" name="purge_audit" value="true" {{ "checked" if settings.purge_audit }}>
+    <span>Переносить записи журнала старше срока в архив<span class="help">Записи переносятся в архивный файл в каталоге копий. Архивы и журнал образуют единую хэш-цепочку, поэтому проверка продолжается с последней перенесённой записи</span></span></label>
+  <label class="check"><input type="checkbox" name="backup_include_files" value="true" {{ "checked" if settings.backup_include_files }}>
+    <span>Включать в копию маркированные файлы<span class="help">Без них атрибуция работает, но повторно скачать выданный объект нельзя</span></span></label>
+  <button class="btn" type="submit">Сохранить</button>
+</form>

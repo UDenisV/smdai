@@ -1,0 +1,5 @@
+{% include "partials/findings.html" %}
+<div class="btn-row">
+  <a class="btn secondary" href="/incidents/{{ inc.id }}">Карточка инцидента</a>
+  {% if "reports" in perms %}<a class="btn secondary" href="/api/incidents/{{ inc.id }}/report.pdf">Отчёт PDF</a><a class="btn secondary" href="/api/incidents/{{ inc.id }}/report.json">Отчёт JSON</a>{% endif %}
+</div>

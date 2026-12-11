@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" style="{{ px_css_vars() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} — СМДАИ</title>
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/static/fonts/pressstart-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
+  <script src="/static/theme.js"></script>
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js?v={{ static_version }}" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+<div id="px-loader"></div>
+<div class="layout">
+  <header class="topbar">
+    <button class="menu-toggle" type="button" aria-label="Меню" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <span class="logo-mark"></span>
+    <span class="brand-name">СМДАИ</span>
+  </header>
+  <div class="backdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="logo-mark"></span>
+      <div>
+        <div class="brand-name">СМДАИ</div>
+        <div class="brand-sub">Маркировка данных и атрибуция источников утечек</div>
+      </div>
+    </div>
+    <nav class="nav">
+      {% set ns = namespace(section="main") %}
+      {% for item in nav %}
+        {% if item.section != ns.section %}
+          {% set ns.section = item.section %}
+          {% if item.section == "admin" %}<div class="nav-section">Администрирование</div>{% endif %}
+          {% if item.section == "help" %}<div class="nav-section">Помощь</div>{% endif %}
+        {% endif %}
+        <a href="{{ item.href }}" class="{{ 'active' if item.active }}" data-icon="{{ item.icon }}">{{ icon(item.icon) }}<span>{{ item.title }}</span></a>
+      {% endfor %}
+    </nav>
+    {% if user %}
+    <div class="userbox">
+      {{ identicon(user.username) }}
+      <div class="who">
+        <div class="name" title="{{ user.full_name or user.username }}">{{ user.full_name or user.username }}</div>
+        <div class="role">{{ user.role.title }}</div>
+      </div>
+      <button class="icon-btn" hx-post="/logout" title="Выйти" aria-label="Выйти">{{ icon("logout") }}</button>
+    </div>
+    {% endif %}
+  </aside>
+  <main class="main">
+    <div class="main-bar">
+      <button class="cmd-trigger" type="button" data-cmdk-open>
+        {{ icon("search") }}<span class="grow">Перейти к разделу…</span><span class="kbd">Ctrl K</span>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" title="Светлая / тёмная тема" aria-label="Сменить тему">
+        {{ icon("sun", "sun") }}{{ icon("moon", "moon") }}
+      </button>
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<dialog class="cmdk" aria-label="Переход к разделу">
+  <div class="cmdk-input">{{ icon("search") }}<input type="search" placeholder="Раздел или действие…" aria-label="Поиск раздела" autocomplete="off"></div>
+  <ul class="cmdk-list" role="listbox"></ul>
+  <div class="cmdk-foot"><span><span class="kbd">↑↓</span> выбор</span><span><span class="kbd">Enter</span> перейти</span><span><span class="kbd">Esc</span> закрыть</span></div>
+</dialog>
+<template id="cmdk-icons">{{ icon("sun", "sun") }}{{ icon("logout") }}</template>
+<div id="toast"></div>
+</body>
+</html>

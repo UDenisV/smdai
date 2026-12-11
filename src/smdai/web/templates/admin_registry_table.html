@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ table.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ table.title }}</h1>
+    <p>{{ table.description }} · таблица <span class="mono">{{ table.name }}</span>, записей: {{ table.rows|thousands }}</p>
+  </div>
+  <a class="btn secondary" href="/admin/registry">← Все таблицы</a>
+</div>
+
+<form class="card filters" hx-get="/admin/registry/{{ table.name }}" hx-target="#registry-table"
+      hx-trigger="keyup changed delay:400ms from:input[type=search], submit">
+  <div class="field" style="flex:1"><label>Поиск по всем столбцам</label>
+    <input type="search" name="q" value="{{ q }}" placeholder="Получатель, имя файла, IP-адрес, идентификатор…"></div>
+</form>
+
+<div id="registry-table">
+  {% include "partials/registry_table.html" %}
+</div>
+{% endblock %}

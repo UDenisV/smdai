@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Белый список IP{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Белый список IP-адресов</h1>
+    <p>Диапазоны корпоративной сети. Обращение к маркированному объекту с адреса вне списка вызывает оповещение администратору и офицеру ИБ.</p>
+  </div>
+</div>
+
+<div class="grid layout-aside">
+  <div id="whitelist-table">
+    {% include "partials/whitelist_table.html" %}
+  </div>
+  <div>
+    <form class="card" hx-post="/admin/whitelist" hx-target="#whitelist-table" hx-on::after-request="if(event.detail.successful) this.reset()">
+      <h2>Добавить диапазон</h2>
+      <div class="field"><label class="req">Адрес или подсеть (CIDR)</label><input type="text" name="cidr" required placeholder="192.168.10.0/24">
+        <div class="help">IPv4 или IPv6; одиночный адрес — без маски</div></div>
+      <div class="field"><label>Описание</label><input type="text" name="description" placeholder="Филиал в Казани"></div>
+      <button class="btn" type="submit">Добавить</button>
+    </form>
+    <div class="card small muted">Ваш текущий адрес: <span class="mono">{{ client_ip or "не определён" }}</span></div>
+  </div>
+</div>
+{% endblock %}

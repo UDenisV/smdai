@@ -1,0 +1,6 @@
+{% from "partials/macros.html" import more_row %}
+{% for v in history.rows %}
+<tr><td class="mono">{{ v.version }}</td><td class="nowrap small">{{ v.created_at|dt }}</td><td>{{ v.created_by.username }}</td>
+    <td class="small">{{ v.comment }}</td><td>{{ v.rules|length }}</td></tr>
+{% endfor %}
+{% if history.more_url %}{{ more_row(history.more_url, 5) }}{% endif %}
